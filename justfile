@@ -17,6 +17,10 @@ fleet-audit *args:
 fleet-fix *args:
     bun scripts/fleet-fix.ts {{args}}
 
+# List failing checks, stuck updates and open alerts in this account and both organizations. Read-only.
+fleet-health:
+    bun scripts/fleet-health.ts
+
 # Format the repository. standards/core.md and scripts/core-drift.ts are ignored.
 fmt:
     bun fmt

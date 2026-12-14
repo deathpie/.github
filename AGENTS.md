@@ -61,3 +61,7 @@ changes nothing. `just fleet-fix --apply` fixes them: squash-only merging, delet
 missing `protect-main` ruleset on a public repository.
 Everything else the audit reports needs a person. Run it after creating a repository; GitHub Free has
 no organization or account default for these settings. This is the only copy.
+
+`just fleet-health` lists what went wrong on its own in the same three owners: checks failing on the
+default branch, workflows GitHub would not start, issues the workflows opened, Dependabot updates open
+for over a week, and open security alerts. It only reads, and exits 1 when something needs a person.
