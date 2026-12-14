@@ -44,6 +44,7 @@ that applies to the account.
 - Push to `main`. It is a public repository with a ruleset: work on a branch and merge a pull
   request.
 - Change GitHub settings, repository visibility or access from a workflow, script or agent run.
+  The one exception is `just fleet-fix --apply`, when the owner asks for it.
 - Commit credentials, tokens, personal identifiers or local machine state.
 
 ## Auditing
@@ -53,3 +54,9 @@ that applies to the account.
 request CI wall time; `--owner <owner>` narrows the scope and `--json` prints machine output.
 A gap recorded in a repository's `docs/exceptions.md` is reported as excepted, not a failure.
 The audit is read-only, needs `gh` logged in as both accounts, and runs locally rather than in CI.
+
+`just fleet-fix` lists the gaps it can fix for `deathpie`, `awepeeps` and `sakuragaoka-homelab`, and
+changes nothing. `just fleet-fix --apply` fixes them: squash-only merging, deleting merged branches,
+"Update branch", wiki and Projects off, and a missing `protect-main` ruleset on a public repository.
+Everything else the audit reports needs a person. Run it after creating a repository; GitHub Free has
+no organization or account default for these settings. This is the only copy.

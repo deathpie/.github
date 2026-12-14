@@ -13,6 +13,10 @@ core-drift:
 fleet-audit *args:
     bun scripts/fleet-audit.ts {{args}}
 
+# List the settings fleet-audit would have us fix, for this account and both organizations; `--apply` fixes them.
+fleet-fix *args:
+    bun scripts/fleet-fix.ts {{args}}
+
 # Format the repository. standards/core.md and scripts/core-drift.ts are ignored.
 fmt:
     bun fmt
