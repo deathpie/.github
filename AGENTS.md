@@ -57,6 +57,7 @@ The audit is read-only, needs `gh` logged in as both accounts, and runs locally 
 
 `just fleet-fix` lists the gaps it can fix for `deathpie`, `awepeeps` and `sakuragaoka-homelab`, and
 changes nothing. `just fleet-fix --apply` fixes them: squash-only merging, deleting merged branches,
-"Update branch", wiki and Projects off, and a missing `protect-main` ruleset on a public repository.
+"Update branch", wiki and Projects off, Dependabot alerts and security fixes, pinned Actions, and a
+missing `protect-main` ruleset on a public repository.
 Everything else the audit reports needs a person. Run it after creating a repository; GitHub Free has
 no organization or account default for these settings. This is the only copy.
