@@ -15,7 +15,7 @@ import { join } from "node:path";
 const owners = ["deathpie", "awepeeps", "sakuragaoka-homelab"];
 
 type Fix = {
-  method: "PATCH" | "POST";
+  method: "PATCH" | "POST" | "PUT";
   path: string;
   body: Record<string, unknown>;
 };
@@ -63,6 +63,22 @@ const fixes: Record<string, Fix> = {
   "no update-branch": setting({ allow_update_branch: true }),
   "wiki on": setting({ has_wiki: false }),
   "projects on": setting({ has_projects: false }),
+  "dependabot alerts off": {
+    method: "PUT",
+    path: "/vulnerability-alerts",
+    body: {},
+  },
+  "security fixes off": {
+    method: "PUT",
+    path: "/automated-security-fixes",
+    body: {},
+  },
+  // Every repository here allows all actions. Check this body if one restricts them.
+  "sha pinning not required": {
+    method: "PUT",
+    path: "/actions/permissions",
+    body: { enabled: true, sha_pinning_required: true },
+  },
   "no protect-main ruleset": {
     method: "POST",
     path: "/rulesets",
@@ -121,8 +137,11 @@ function send(repo: string, fix: Fix): string | null {
     },
   );
   if (p.exitCode !== 0) return p.stderr.toString().trim();
+  // The security endpoints answer with no body; a second preview confirms those.
+  const reply = p.stdout.toString().trim();
+  if (!reply) return null;
   // GitHub can accept a request and ignore a field, so check what it kept.
-  const kept = JSON.parse(p.stdout.toString());
+  const kept = JSON.parse(reply);
   const ignored = Object.keys(fix.body).filter(
     (key) => typeof fix.body[key] === "boolean" && kept[key] !== fix.body[key],
   );
