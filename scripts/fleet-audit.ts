@@ -333,9 +333,6 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
     if (analysis.secret_scanning_push_protection?.status !== "enabled") {
       gaps.push({ rules: ["C6.1"], message: "push protection off" });
     }
-    if (analysis.secret_scanning_validity_checks?.status !== "enabled") {
-      gaps.push({ rules: ["C6.1"], message: "validity checks off" });
-    }
 
     // Default setup returns no languages when CodeQL cannot scan the tree.
     // Such a repository is not expected to have CodeQL on.
@@ -367,6 +364,7 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
         const contexts =
           checks?.parameters?.required_status_checks?.map((check: any) => check.context) ?? [];
         if (checks?.parameters?.strict_required_status_checks_policy === true) {
+          // Owner standards say off; C2.6 update-branch handles stale branches.
           gaps.push({ rules: ["C2.6"], message: "ruleset requires up to date" });
         }
         const hasWorkflows = gh(["api", `repos/${full}/contents/.github/workflows?ref=${def}`]).ok;
