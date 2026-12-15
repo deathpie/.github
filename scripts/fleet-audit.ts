@@ -333,6 +333,9 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
     if (analysis.secret_scanning_push_protection?.status !== "enabled") {
       gaps.push({ rules: ["C6.1"], message: "push protection off" });
     }
+    if (analysis.secret_scanning_validity_checks?.status !== "enabled") {
+      gaps.push({ rules: ["C6.1"], message: "validity checks off" });
+    }
 
     // Default setup returns no languages when CodeQL cannot scan the tree.
     // Such a repository is not expected to have CodeQL on.
@@ -343,7 +346,11 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
     }
 
     const rulesets = api(`repos/${full}/rulesets`) ?? [];
-    const protectMain = rulesets.find((ruleset: any) => ruleset.name === "protect-main");
+    const protectMain = rulesets.find(
+      (ruleset: any) =>
+        ruleset.name === "protect-main" &&
+        (ruleset.source_type ?? "Repository") === "Repository",
+    );
     if (!protectMain) {
       gaps.push({ rules: ["C2.1"], message: "no protect-main ruleset" });
     } else {
@@ -359,6 +366,9 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
         const checks = detail.rules?.find((rule: any) => rule.type === "required_status_checks");
         const contexts =
           checks?.parameters?.required_status_checks?.map((check: any) => check.context) ?? [];
+        if (checks?.parameters?.strict_required_status_checks_policy === true) {
+          gaps.push({ rules: ["C2.6"], message: "ruleset requires up to date" });
+        }
         const hasWorkflows = gh(["api", `repos/${full}/contents/.github/workflows?ref=${def}`]).ok;
         if (hasWorkflows && read("lefthook.yml") !== null && !contexts.includes("hooks")) {
           gaps.push({ rules: ["C7.9"], message: "hooks not required" });
