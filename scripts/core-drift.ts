@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Compares standards/core.md and hooks/core.yml across the five owner .github repositories.
-// Runs locally only: it needs gh logged in as both deathpie and simpsonm09,
-// because no single token can read every owner (homelab's .github is private).
+// Runs locally only: it needs gh logged in as both deathpie and simpsonm09 so
+// each owner is read with its own account's token.
 // gh runs from the temp directory so the per-owner gh wrapper picks the token
 // from the target owner instead of refusing a cross-account call.
 import { createHash } from "node:crypto";
