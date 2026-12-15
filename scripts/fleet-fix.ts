@@ -144,11 +144,6 @@ const fixes: Record<string, Fixer> = {
     path: "/rulesets",
     body: protectMain,
   },
-  "validity checks off": setting({
-    security_and_analysis: {
-      secret_scanning_validity_checks: { status: "enabled" },
-    },
-  }),
   "ruleset requires up to date": clearStrictRuleset,
 };
 
