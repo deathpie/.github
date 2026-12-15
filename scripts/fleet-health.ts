@@ -28,6 +28,49 @@ function api(path: string, optional = false): any {
   return null;
 }
 
+function raw(repo: string, path: string, ref: string): string | null {
+  const p = Bun.spawnSync(
+    [
+      "gh",
+      "api",
+      "-H",
+      "Accept: application/vnd.github.raw",
+      `repos/${repo}/contents/${path}?ref=${ref}`,
+    ],
+    { cwd: tmpdir(), stdout: "pipe", stderr: "pipe" },
+  );
+  return p.exitCode === 0 ? p.stdout.toString() : null;
+}
+
+// The exception table is `| Rule | Reason | Revisit |`.
+function hasException(repo: string, ref: string, rule: string): boolean {
+  const body = raw(repo, "docs/exceptions.md", ref);
+  if (body === null) return false;
+  for (const line of body.split("\n")) {
+    if (!line.trimStart().startsWith("|")) continue;
+    const cells = line
+      .split("|")
+      .slice(1, -1)
+      .map((cell) => cell.trim());
+    const first = cells[0] ?? "";
+    if (!first || first.toLowerCase() === "rule") continue;
+    if (/^:?-+:?$/.test(first.replace(/\s/g, ""))) continue;
+    for (const match of first.matchAll(/\b[A-Z]\d+(?:\.\d+)?\b/g)) {
+      if (match[0].toLowerCase() === rule.toLowerCase()) return true;
+    }
+  }
+  return false;
+}
+
+function alertsOff(repo: string): boolean {
+  const p = Bun.spawnSync(["gh", "api", `repos/${repo}/vulnerability-alerts`], {
+    cwd: tmpdir(),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  return p.exitCode !== 0 && /HTTP 404\b/.test(p.stderr.toString());
+}
+
 function check(repo: any): string[] {
   const full = repo.full_name;
   const found: string[] = [];
@@ -81,9 +124,13 @@ function check(repo: any): string[] {
     }
   }
 
-  const packages =
-    api(`repos/${full}/dependabot/alerts?state=open&per_page=100`) ?? [];
-  if (packages.length > 0) {
+  const alertsPath = `repos/${full}/dependabot/alerts?state=open&per_page=100`;
+  const packages = api(alertsPath, true);
+  if (packages === null) {
+    const known =
+      hasException(full, repo.default_branch, "C3.1") && alertsOff(full);
+    if (!known) unread.push(alertsPath);
+  } else if (packages.length > 0) {
     found.push(
       `${packages.length} package alert(s) ${repo.html_url}/security/dependabot`,
     );
