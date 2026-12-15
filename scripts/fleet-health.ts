@@ -9,6 +9,8 @@ import { tmpdir } from "node:os";
 
 const owners = ["deathpie", "awepeeps", "sakuragaoka-homelab"];
 const STUCK_DAYS = 7;
+// Private-repository leads merge only after green Checks from this change on.
+const MERGED_CHECK_SINCE = "2026-12-15T00:00:00Z";
 const alertLabels = ["checks-failing", "direct-push"];
 
 const daysAgo = (days: number) =>
@@ -71,6 +73,61 @@ function alertsOff(repo: string): boolean {
   return p.exitCode !== 0 && /HTTP 404\b/.test(p.stderr.toString());
 }
 
+// Private repositories on Free have no required-check ruleset. A lead must wait
+// for the pull request's Checks run; this catches merges that did not.
+function mergedWithoutGreenChecks(full: string, week: string): string[] {
+  const workflows = api(`repos/${full}/actions/workflows`)?.workflows ?? [];
+  const hasChecksWorkflow = workflows.some(
+    (workflow: any) =>
+      workflow.path?.endsWith("/checks.yml") ||
+      workflow.path?.endsWith("/ci.yml"),
+  );
+  if (!hasChecksWorkflow) return [];
+  const since = week > MERGED_CHECK_SINCE ? week : MERGED_CHECK_SINCE;
+  const found: string[] = [];
+  const pulls =
+    api(
+      `repos/${full}/pulls?state=closed&sort=updated&direction=desc&per_page=100`,
+    ) ?? [];
+  for (const pull of pulls) {
+    if (!pull.merged_at || pull.merged_at < since) continue;
+    const workflowRuns =
+      api(`repos/${full}/actions/runs?head_sha=${pull.head.sha}&per_page=100`)
+        ?.workflow_runs ?? [];
+    const checksRuns = workflowRuns.filter(
+      (run: any) =>
+        run.event === "pull_request" &&
+        (run.path?.endsWith("/checks.yml") || run.path?.endsWith("/ci.yml")),
+    );
+    const greenBefore = checksRuns.some(
+      (run: any) =>
+        run.conclusion === "success" &&
+        run.updated_at !== null &&
+        Date.parse(run.updated_at) <= Date.parse(pull.merged_at),
+    );
+    if (greenBefore) continue;
+    const passedAfter = checksRuns.find(
+      (run: any) =>
+        run.conclusion === "success" &&
+        run.updated_at !== null &&
+        Date.parse(run.updated_at) > Date.parse(pull.merged_at),
+    );
+    const latest = checksRuns[0];
+    const why = passedAfter
+      ? `Checks passed ${Math.round(
+          (Date.parse(passedAfter.updated_at) - Date.parse(pull.merged_at)) /
+            1000,
+        )}s after merge`
+      : !latest
+        ? "no Checks run on the head commit"
+        : `Checks ${latest.conclusion ?? `were ${latest.status}`} when merged`;
+    found.push(
+      `merged without successful Checks: ${pull.title} ${pull.html_url} (${why})`,
+    );
+  }
+  return found;
+}
+
 function check(repo: any): string[] {
   const full = repo.full_name;
   const found: string[] = [];
@@ -114,6 +171,10 @@ function check(repo: any): string[] {
   for (const path of new Set<string>(refused.map((run: any) => run.path))) {
     const last = refused.find((run: any) => run.path === path);
     found.push(`would not start: ${path} ${last.html_url}`);
+  }
+
+  if (repo.private) {
+    found.push(...mergedWithoutGreenChecks(full, week));
   }
 
   for (const pull of api(`repos/${full}/pulls?state=open&per_page=100`) ?? []) {
