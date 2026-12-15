@@ -20,6 +20,66 @@ type Fix = {
   body: Record<string, unknown>;
 };
 
+type Fixer = Fix | ((repo: string) => Fix | null);
+
+function ghJson(path: string): any {
+  const p = Bun.spawnSync(["gh", "api", path], {
+    cwd: tmpdir(),
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  if (p.exitCode !== 0) return null;
+  try {
+    return JSON.parse(p.stdout.toString());
+  } catch {
+    return null;
+  }
+}
+
+// Keep every rule as returned; only clear the up-to-date requirement.
+function clearStrictRuleset(repo: string): Fix | null {
+  const rulesets = ghJson(`repos/${repo}/rulesets`);
+  if (!Array.isArray(rulesets)) return null;
+  const protectMain = rulesets.find(
+    (ruleset: any) =>
+      ruleset.name === "protect-main" &&
+      (ruleset.source_type ?? "Repository") === "Repository",
+  );
+  if (!protectMain) return null;
+  const detail = ghJson(`repos/${repo}/rulesets/${protectMain.id}`);
+  if (!detail) return null;
+  if (!Array.isArray(detail.rules)) return null;
+  const strict = detail.rules.some(
+    (rule: any) =>
+      rule.type === "required_status_checks" &&
+      rule.parameters?.strict_required_status_checks_policy === true,
+  );
+  if (!strict) return null;
+  const rules = detail.rules.map((rule: any) =>
+    rule.type === "required_status_checks"
+      ? {
+          ...rule,
+          parameters: {
+            ...rule.parameters,
+            strict_required_status_checks_policy: false,
+          },
+        }
+      : rule,
+  );
+  return {
+    method: "PUT",
+    path: `/rulesets/${protectMain.id}`,
+    body: {
+      name: detail.name,
+      target: detail.target,
+      enforcement: detail.enforcement,
+      bypass_actors: detail.bypass_actors ?? [],
+      conditions: detail.conditions,
+      rules,
+    },
+  };
+}
+
 const setting = (body: Record<string, unknown>): Fix => ({
   method: "PATCH",
   path: "",
@@ -53,7 +113,7 @@ const protectMain = {
 };
 
 // Keys are fleet-audit's gap messages.
-const fixes: Record<string, Fix> = {
+const fixes: Record<string, Fixer> = {
   "not squash-only": setting({
     allow_squash_merge: true,
     allow_merge_commit: false,
@@ -84,6 +144,12 @@ const fixes: Record<string, Fix> = {
     path: "/rulesets",
     body: protectMain,
   },
+  "validity checks off": setting({
+    security_and_analysis: {
+      secret_scanning_validity_checks: { status: "enabled" },
+    },
+  }),
+  "ruleset requires up to date": clearStrictRuleset,
 };
 
 const usage = (message: string): never => {
@@ -160,8 +226,16 @@ for (const owner of scope) {
       continue;
     }
     for (const gap of report.gaps) {
-      const fix = fixes[gap.message];
-      if (!fix || gap.excepted) continue;
+      const entry = fixes[gap.message];
+      if (!entry || gap.excepted) continue;
+      const fix = typeof entry === "function" ? entry(report.repo) : entry;
+      if (!fix) {
+        console.error(
+          `${report.repo}\tFAILED\t${gap.message}: could not read ruleset`,
+        );
+        failed += 1;
+        continue;
+      }
       found += 1;
       const error = apply ? send(report.repo, fix) : null;
       if (error) failed += 1;
