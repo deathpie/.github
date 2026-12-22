@@ -68,6 +68,10 @@ resolve a cross-repository `uses:`, and that failure breaks every Dependabot act
 guard is API calls through `gh`; the automerge workflow's only action,
 `dependabot/fetch-metadata`, is pinned to a full commit SHA and updated by Dependabot (C4.1).
 
+GitHub Actions updates cool down for 7 days (`default-days: 7`) in every repository (owner
+decision 2026-12-21). Dependabot rejects the `semver-*-days` keys there, so C3.2's patch and
+major periods do not apply to actions.
+
 ## Profile choices
 
 | rule | choice                                                                                                                                                                                    |
