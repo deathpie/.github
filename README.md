@@ -22,7 +22,8 @@ Workflows, branch protection, repository settings, and agent instructions requir
 The account's repository standard lives in `standards/`:
 
 - [`standards/core.md`](standards/core.md): the shared core. Byte-identical in every owner's
-  `.github` repository; `just core-drift` compares the five copies.
+  `.github` repository; `just core-drift` compares the three personal copies.
+  The work-side copies are deliberately not checked; the homelab owner can ask for a one-time look.
 - [`standards/owner.md`](standards/owner.md): the rules for this account on top of the core.
 
 See [GitHub's default community health file documentation](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).

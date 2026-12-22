@@ -10,7 +10,7 @@ that applies to the account.
 - `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`: the default forms.
 - `standards/core.md`: the shared core standard. Byte-identical in five owner repositories.
 - `standards/owner.md`: the rules for this account on top of the core.
-- `scripts/core-drift.ts`: compares the five copies of `core.md`.
+- `scripts/core-drift.ts`: compares the three personal copies of `core.md`.
 - `scripts/agent-files.ts`: validates the skill files and their `.claude` symlinks.
 - `.github/workflows/checks.yml`: the required `check` job, which runs `just check`.
 - `.github/workflows/dependabot-automerge.yml`: arms native auto-merge for Dependabot minor and
@@ -24,15 +24,15 @@ that applies to the account.
 - `just fmt` formats the repository; `just fmt-check` reports files that need it.
 - `just lint` runs `actionlint` and `zizmor` over the workflows.
 - `just agent-files` checks `.agents/skills` against `.claude/skills`.
-- `just check` is the gate: `fmt-check`, `lint` and `agent-files`.
-- `just core-drift` compares `standards/core.md` with the other four owners. It needs `gh` logged
-  in as both `deathpie` and `simpsonm09`, so it runs locally only and is not a required check.
+- `just check` is the gate: `fmt-check`, `lint`, `agent-files` and `test`.
+- `just core-drift` compares `standards/core.md` with the other two personal owners. It needs `gh`
+  logged in, so it runs locally only and is not a required check. The work-side copies are deliberately not checked; the homelab owner can ask for a one-time look.
 
 ## Invariants
 
 - `standards/core.md` stays byte-identical across all five owner `.github` repositories. Never
   edit it in one repository alone: change it in one pull request per owner with the same content,
-  and run `just core-drift` to confirm. An owner standard may tighten a core rule, and may
+  and run `just core-drift`, which checks the three personal copies. An owner standard may tighten a core rule, and may
   loosen only the rules marked **(profile)**.
 - `standards/core.md` and `scripts/core-drift.ts` are excluded from formatting in
   `.prettierignore`. Do not "fix" them.

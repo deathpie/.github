@@ -1,14 +1,16 @@
 #!/usr/bin/env bun
-// Compares standards/core.md and hooks/core.yml across the five owner .github repositories.
-// Runs locally only: it needs gh logged in as both deathpie and simpsonm09 so
-// each owner is read with its own account's token.
+// Compares standards/core.md and hooks/core.yml across the three personal owners' .github
+// repositories. Runs locally only: it needs gh logged in.
+// The work-side copies are deliberately not checked: work owners are not read
+// unless the homelab owner names one. A one-time look is theirs to ask for.
 // gh runs from the temp directory so the per-owner gh wrapper picks the token
 // from the target owner instead of refusing a cross-account call.
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 
-const owners = ["deathpie", "awepeeps", "sakuragaoka-homelab", "simpsonm09", "simpsonm09-projects"];
+// Allow list. Do not add a work owner.
+const owners = ["deathpie", "awepeeps", "sakuragaoka-homelab"];
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex").slice(0, 12);
 

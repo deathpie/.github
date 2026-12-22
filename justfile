@@ -4,7 +4,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 default:
     @just --list
 
-# Compare standards/core.md with the other four owners' copies. Needs gh logged in as two accounts.
+# Compare standards/core.md with the other personal owners' copies. Work-side copies are not checked.
 core-drift:
     bun scripts/core-drift.ts
 
