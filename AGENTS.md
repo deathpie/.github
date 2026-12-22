@@ -24,7 +24,7 @@ that applies to the account.
 - `just fmt` formats the repository; `just fmt-check` reports files that need it.
 - `just lint` runs `actionlint` and `zizmor` over the workflows.
 - `just agent-files` checks `.agents/skills` against `.claude/skills`.
-- `just check` is the gate: `fmt-check`, `lint` and `agent-files`.
+- `just check` is the gate: `fmt-check`, `lint`, `agent-files` and `test`.
 - `just core-drift` compares `standards/core.md` with the other two personal owners. It needs `gh`
   logged in, so it runs locally only and is not a required check. The work-side copies are deliberately not checked; the homelab owner can ask for a one-time look.
 
@@ -32,7 +32,7 @@ that applies to the account.
 
 - `standards/core.md` stays byte-identical across all five owner `.github` repositories. Never
   edit it in one repository alone: change it in one pull request per owner with the same content,
-  and run `just core-drift` to confirm. An owner standard may tighten a core rule, and may
+  and run `just core-drift`, which checks the three personal copies. An owner standard may tighten a core rule, and may
   loosen only the rules marked **(profile)**.
 - `standards/core.md` and `scripts/core-drift.ts` are excluded from formatting in
   `.prettierignore`. Do not "fix" them.

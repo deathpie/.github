@@ -101,7 +101,7 @@ typecheck or test (backlog). In a repository with scripts, `hooks` runs `lefthoo
 asserts that `lefthook dump` contains the `core-*` and `owner-*` jobs, and `agent-files` fails
 when `.agents/skills` and `.claude/skills` disagree or a skill names a missing recipe.
 
-`just check` in `.github` runs `fmt-check`; `core-drift` needs `gh` logged in as two accounts, so
+`just check` in `.github` runs `fmt-check`; `core-drift` needs `gh` logged in, so
 it stays a local command and never a required check.
 
 C5.3 needs no diff selection here: the three CI repositories run the same `just check` on every
