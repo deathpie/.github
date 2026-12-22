@@ -24,6 +24,9 @@ const owners = ["deathpie", "awepeeps", "sakuragaoka-homelab"] as const;
 
 type Owner = (typeof owners)[number];
 
+// A fork's upstream may be anyone's, except these.
+const workOwners = ["simpsonm09", "simpsonm09-projects", "mds368", "sherwin-williams-co"];
+
 type GhResult = { ok: boolean; json: any };
 type Gap = { rules: string[]; message: string; neverExcepted?: boolean };
 type Report = {
@@ -413,7 +416,7 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
   // A fork keeps upstream's non-Linux code and workflows (C5.6). Only a file
   // the fork added or changed is its own; inherited files are not gaps.
   let upstream: Map<string, string> | null = null;
-  if (fork && repo.parent?.full_name) {
+  if (fork && repo.parent?.full_name && !workOwners.includes(repo.parent.full_name.split("/")[0].toLowerCase())) {
     const parentBranch = repo.parent.default_branch ?? "main";
     const parentTree = api(
       `repos/${repo.parent.full_name}/git/trees/${parentBranch}?recursive=1`,

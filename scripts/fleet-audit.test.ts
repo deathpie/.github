@@ -13,12 +13,12 @@ import { join } from "node:path";
 
 const allowed = ["deathpie", "awepeeps", "sakuragaoka-homelab"];
 
-function run(...args: string[]) {
+function run(args: string[] = [], script = "echo '[]'") {
   const dir = mkdtempSync(join(tmpdir(), "fleet-audit-"));
   const log = join(dir, "calls");
   writeFileSync(
     join(dir, "gh"),
-    `#!/bin/sh\necho "$*" >> '${log}'\necho '[]'\n`,
+    `#!/bin/sh\necho "$*" >> '${log}'\n${script}\n`,
   );
   chmodSync(join(dir, "gh"), 0o755);
   const p = Bun.spawnSync(
@@ -44,8 +44,25 @@ test("reads only the three allowed owners", () => {
 
 test("refuses any other owner before calling gh", () => {
   for (const owner of ["simpsonm09", "simpsonm09-projects"]) {
-    const { code, calls } = run("--owner", owner);
+    const { code, calls } = run(["--owner", owner]);
     expect(code).toBe(2);
     expect(calls).toEqual([]);
+  }
+});
+
+test("reads a third party fork parent but never a work owner's", () => {
+  for (const [parent, read] of [
+    ["someone/tool", true],
+    ["SimpsonM09/tool", false],
+  ] as const) {
+    const fake = `case "$*" in
+  "repo list deathpie"*) echo '[{"name":"tool","isFork":true}]' ;;
+  "api repos/deathpie/tool") echo '{"fork":true,"default_branch":"main","parent":{"full_name":"${parent}"}}' ;;
+  *) echo '[]' ;;
+esac`;
+    const { calls } = run(["--owner", "deathpie"], fake);
+    expect(calls.some((call) => call.startsWith(`api repos/${parent}/`))).toBe(
+      read,
+    );
   }
 });
