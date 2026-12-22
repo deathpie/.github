@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // Read-only fleet audit against standards/core.md and standards/owner.md.
 //
-// Checks every repository of the five owners: settings, rulesets, security,
+// Checks every repository of the three personal owners: settings, rulesets, security,
 // required files, the hooks tag, Linux-only runners, PowerShell/Python
 // leftovers, the C5.7 required-check policy, the C5.8 runner placement and,
 // with --timing, the C5.1 median pull request CI wall time.
@@ -18,11 +18,14 @@
 // only issues GET requests and never prints a token or a secret value.
 import { tmpdir } from "node:os";
 
-// Keep this list, and its order, identical to `owners` in scripts/core-drift.ts.
-// Both files keep a literal list so each runs standalone.
-const owners = ["deathpie", "awepeeps", "sakuragaoka-homelab", "simpsonm09", "simpsonm09-projects"] as const;
+// Allow list: the work owners are not read at all unless the homelab owner names
+// one, so they are left out on purpose. Do not copy the list from core-drift.ts.
+const owners = ["deathpie", "awepeeps", "sakuragaoka-homelab"] as const;
 
 type Owner = (typeof owners)[number];
+
+// A fork's upstream may be anyone's, except these.
+const workOwners = ["simpsonm09", "simpsonm09-projects", "mds368", "sherwin-williams-co"];
 
 type GhResult = { ok: boolean; json: any };
 type Gap = { rules: string[]; message: string; neverExcepted?: boolean };
@@ -413,7 +416,7 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
   // A fork keeps upstream's non-Linux code and workflows (C5.6). Only a file
   // the fork added or changed is its own; inherited files are not gaps.
   let upstream: Map<string, string> | null = null;
-  if (fork && repo.parent?.full_name) {
+  if (fork && repo.parent?.full_name && !workOwners.includes(repo.parent.full_name.split("/")[0].toLowerCase())) {
     const parentBranch = repo.parent.default_branch ?? "main";
     const parentTree = api(
       `repos/${repo.parent.full_name}/git/trees/${parentBranch}?recursive=1`,

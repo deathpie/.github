@@ -8,7 +8,7 @@
 // person and stay in the audit.
 //
 // It covers the personal account and its two organizations from this one copy.
-// The work owners that fleet-audit also knows are left out on purpose.
+// The work owners are left out on purpose.
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 

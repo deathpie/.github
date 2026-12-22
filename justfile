@@ -39,4 +39,8 @@ agent-files:
     bun scripts/agent-files.ts
 
 # Everything a pull request in this repository must pass.
-check: fmt-check lint agent-files
+check: fmt-check lint agent-files test
+
+# Script tests.
+test:
+    bun test ./scripts/

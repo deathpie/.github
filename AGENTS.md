@@ -53,7 +53,9 @@ that applies to the account.
 `standards/owner.md` and exits 1 on a gap. `just fleet-audit --timing` adds the C5.1 median pull
 request CI wall time; `--owner <owner>` narrows the scope and `--json` prints machine output.
 A gap recorded in a repository's `docs/exceptions.md` is reported as excepted, not a failure.
-The audit is read-only, needs `gh` logged in as both accounts, and runs locally rather than in CI.
+The audit is read-only, needs `gh`
+logged in, and runs locally rather than in CI.
+It reads only `deathpie`, `awepeeps` and `sakuragaoka-homelab`; do not add a work owner.
 
 `just fleet-fix` lists the gaps it can fix for `deathpie`, `awepeeps` and `sakuragaoka-homelab`, and
 changes nothing. `just fleet-fix --apply` fixes them: squash-only merging, deleting merged branches,
