@@ -94,21 +94,19 @@ runs `just check` behind it. Required on pull requests.
 | `deathpie`              | none           | Text-only profile repository                                                                         |
 
 C7.5 asks for `install`, `fmt`, `fmt-check`, `lint`, `typecheck`, `test`, `check`, `hooks` and
-`agent-files` in every repository. `.github` has no dependency manifest, so it
-has no `install`, `typecheck` or `hooks`; `docs/exceptions.md` records that as a C7.5 exception. In a repository with scripts, `hooks` runs `lefthook install` and
+`agent-files` in every repository. `.github` has no `install`, `typecheck` or `hooks` recipe; `docs/exceptions.md` records that as a C7.5 exception. In a repository with scripts, `hooks` runs `lefthook install` and
 asserts that `lefthook dump` contains the `core-*` and `owner-*` jobs, and `agent-files` fails
 when `.agents/skills` and `.claude/skills` disagree or a skill names a missing recipe.
 
 `just check` in `.github` runs `fmt-check`, `lint`, `agent-files` and `test`; `core-drift` needs `gh`
 logged in, so it stays a local command and never a required check.
 
-C5.3 needs no diff selection here: the three CI repositories run the same `just check` on every
+C5.3 needs no diff selection here: the CI repositories run the same `just check` on every
 push to `main` and on a weekly schedule, so a pull request that skips a slow check cannot hide a
 failure for long.
 
-CI median (C5.1): none of the six repositories has a workflow run, so there is no median to
-report. Each repository records its first median after 20 pull-request runs; until then the
-backlog row stays open rather than claiming a number.
+CI median (C5.1): the `check` job in `.github` takes about 15 s (median of its runs, 2026-12-10 to
+2026-12-24).
 
 `just fleet-audit` re-derives this conformance list read-only, and `just fleet-audit --timing`
 adds the C5.1 median; `scripts/fleet-audit.ts` is the shared copy of the tool.
@@ -152,7 +150,7 @@ git-ignored, and agents never skip hooks: no `LEFTHOOK=0`, no `--no-verify` (C7.
    `targets.example.conf`. Read the diff for those values before opening a pull request that
    touches data.
 2. **CI where there is code.** `removable-media-tools`, `nsfw-model-testing` and
-   `wow-forever-settings` carry the required checks above. Data-only repositories
+   `wow-forever-settings` and `.github` carry the required checks above. Data-only repositories
    (`deathpie-discord`) and the profile repository may have no CI. They still get
    `.github/dependabot.yml` for `github-actions` once they have workflows, because the guard and
    automerge workflows are theirs.
