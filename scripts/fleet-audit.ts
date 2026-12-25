@@ -408,7 +408,7 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
   if (!isDotGithub || name === ".github-private") {
     const lefthook = read("lefthook.yml");
     if (lefthook === null) gaps.push({ rules: ["C7.8"], message: "missing lefthook.yml" });
-    else if (!/ref:\s*["']?hooks-v3["']?/.test(lefthook)) gaps.push({ rules: ["C7.8"], message: "lefthook not hooks-v3" });
+    else if (!/ref:\s*["']?hooks-v[34]["']?/.test(lefthook)) gaps.push({ rules: ["C7.8"], message: "lefthook not hooks-v3 or hooks-v4" });
   }
 
   if (has("CLAUDE.md")) gaps.push({ rules: ["C8.1"], message: "standalone CLAUDE.md" });

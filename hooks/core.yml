@@ -63,7 +63,19 @@ pre-push:
   jobs:
     - name: core-policy
       use_stdin: true
-      run: mise exec -- just hook-pre-push
+      # Lefthook skips a job when a push adds no file (moving main back, deleting it)
+      # unless the job lists its own `files` and names `{files}` in `run`. The listed
+      # file must exist; every repository has a justfile.
+      files: echo justfile
+      run: |
+        : {files}
+        refs=$(cat)
+        if [ "${ALLOW_MAIN_PUSH:-}" != 1 ] &&
+          printf '%s\n' "$refs" | grep -Eq '^\(delete\) 0+ refs/heads/(main|master) '; then
+          echo 'BLOCKED: refusing to delete main. Set ALLOW_MAIN_PUSH=1 only for an owner-approved recovery.' >&2
+          exit 1
+        fi
+        printf '%s\n' "$refs" | mise exec -- just hook-pre-push
       fail_text: "Push refused. main changes only through a pull request (C2.1), or the pushed range failed the secret scan."
 
     - name: core-fast-check
