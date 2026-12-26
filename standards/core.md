@@ -1,10 +1,10 @@
 # Core repository standard
 
 This file is byte-identical in every owner's `.github` repository:
-`deathpie/.github`, `simpsonm09/.github`, `sakuragaoka-homelab/.github`,
-`awepeeps/.github` and `simpsonm09-projects/.github`, at `standards/core.md`.
+`deathpie/.github`, `simpsonm09/.github`, `sakuragaoka-homelab/.github` and
+`awepeeps/.github`, at `standards/core.md`.
 Change it in one pull request per owner, with the same content, or not at all.
-`just core-drift` in any of those repositories compares the five copies of
+`just core-drift` in any of those repositories compares the copies of
 this file and of `hooks/core.yml`.
 
 Each owner adds `standards/owner.md`. An owner standard may tighten any rule
@@ -220,5 +220,4 @@ without a reason or a date is drift.
   what replaced it, and scheduled workflows are disabled.
 - C9.2 A repository moves to the owner whose purpose it serves:
   `deathpie` personal, `simpsonm09` professional personal,
-  `sakuragaoka-homelab` homelab, `awepeeps` friend group,
-  `simpsonm09-projects` professional coding.
+  `sakuragaoka-homelab` homelab, `awepeeps` friend group.
