@@ -8,13 +8,13 @@ the account's choices, its enforcement and its open gaps.
 ## Scope
 
 From `gh repo list deathpie --limit 200` on 2026-11-23. Six repositories: none archived, none a
-fork, none a template. All default to `main`.
+fork, none a template. All default to `main`. Since 2026-12-26 `deathpie-discord` is archived:
+its contents moved to `awepeeps/discord-servers`, so the rules below no longer cover it.
 
 | repo                    | visibility | kind                               | notes                                                                          |
 | ----------------------- | ---------- | ---------------------------------- | ------------------------------------------------------------------------------ |
 | `deathpie`              | public     | profile README and icon            | Two files: `README.md`, `favicon.svg`. No code, no CI.                         |
 | `.github`               | public     | account defaults and this standard | The only repository with secret scanning and push protection on.               |
-| `deathpie-discord`      | private    | data export                        | Discord server JSON export. No code, no scripts.                               |
 | `nsfw-model-testing`    | private    | code                               | Windows PowerShell setup script and ComfyUI graph JSON.                        |
 | `removable-media-tools` | private    | code                               | 51 KB Bash formatter. Real card identities stay in the ignored `targets.conf`. |
 | `wow-forever-settings`  | private    | code and data                      | Python, PowerShell and CMD helpers, Lua settings, snapshot releases.           |
@@ -45,7 +45,7 @@ The owner pushes through pull requests like anyone else.
 Until a repository has the `check` workflow, the ruleset omits required status checks; the pull
 request itself is the only gate and the missing check is a backlog row, not a quiet exception.
 
-### Private repositories: `deathpie-discord`, `nsfw-model-testing`, `removable-media-tools`, `wow-forever-settings`
+### Private repositories: `nsfw-model-testing`, `removable-media-tools`, `wow-forever-settings`
 
 The same three pieces in every repository:
 
@@ -76,7 +76,7 @@ major periods do not apply to actions.
 
 | rule | choice                                                                                                                                                                                    |
 | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1.5 | Issues on everywhere. Wiki, Projects and Discussions off in all six repositories.                                                                                                         |
+| C1.5 | Issues on everywhere. Wiki, Projects and Discussions off in every repository.                                                                                                             |
 | C2.7 | Commits are signed with SSH keys. Already configured in the account's folder git config; the public ruleset requires signatures and the private `pre-push` hook refuses unsigned commits. |
 
 ## Required checks
@@ -90,7 +90,6 @@ runs `just check` behind it. Required on pull requests.
 | `nsfw-model-testing`    | `check`        | `fmt-check`, `actionlint`, `zizmor`, PSScriptAnalyzer on `scripts/*.ps1`                             |
 | `wow-forever-settings`  | `check`        | `fmt-check`, `actionlint`, `zizmor`; while the Python helpers remain, `python -m py_compile` on them |
 | `.github`               | `check`        | `fmt-check`, `lint`, `agent-files`, `test`                                                           |
-| `deathpie-discord`      | none           | Data-only; owner rule 2 exempts it from CI                                                           |
 | `deathpie`              | none           | Text-only profile repository                                                                         |
 
 C7.5 asks for `install`, `fmt`, `fmt-check`, `lint`, `typecheck`, `test`, `check`, `hooks` and
@@ -116,7 +115,6 @@ adds the C5.1 median; `scripts/fleet-audit.ts` is the shared copy of the tool.
 None: the private repositories have no ruleset on the Free plan, so nothing is a required check.
 Their `check` job still runs `just check` and the four hook-only recipes (`agent-files`,
 `forbidden-files`, `workflows`, `shellcheck`), so CI confirms what the hooks catch.
-`deathpie-discord` has no check workflow; its hook still runs `fmt-check` and `lint`.
 
 The private repositories stay on GitHub-hosted runners under C5.8, which allows that for a
 personal account; no exception is needed.
@@ -151,7 +149,7 @@ git-ignored, and agents never skip hooks: no `LEFTHOOK=0`, no `--no-verify` (C7.
    touches data.
 2. **CI where there is code.** `removable-media-tools`, `nsfw-model-testing` and
    `wow-forever-settings` and `.github` carry the required checks above. Data-only repositories
-   (`deathpie-discord`) and the profile repository may have no CI. They still get
+   and the profile repository may have no CI. They still get
    `.github/dependabot.yml` for `github-actions` once they have workflows, because the guard and
    automerge workflows are theirs.
 3. **Features.** C1.5: wiki, Projects and Discussions stay off; issues stay on.
@@ -202,7 +200,6 @@ listed: every repository has `runs.total_count: 0`.
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `.github`               | C1.5 wiki and Projects on. C2.1 no ruleset. C2.3 settings still allow merge and rebase. C2.6 `delete_branch_on_merge=false` and a stale `chore/t3-project-icon` branch. C1.6 no MIT `LICENSE`. C2.2 and C5.1 no `check` workflow, so no required status check. C7.5 `install`, `lint`, `typecheck`, `test`, `hooks` and `agent-files` have nothing to run.                                                                                                                                                                                                                  | Owner applies the `main` ruleset and turns the merge settings to squash-only with branch deletion. Add an MIT `LICENSE`, a `checks.yml` running `just check`, and exception rows for the recipes that do not apply to a docs-only repository. Delete the stale branch.                                                                                       |
 | `deathpie`              | C1.2 no description. C1.5 wiki and Projects on. C2.1 no ruleset. C2.6 stale `chore/t3-project-icon`. C1.6 no license. C7.5 and C7.7 no `justfile`, `mise.toml`, `.editorconfig` or `.gitattributes`. C8.1 no `AGENTS.md`. C2.2 no required check.                                                                                                                                                                                                                                                                                                                           | One pull request with the description, the ruleset and the same cheap skeleton as `.github`. Record C1.6 as an exception while the repository is a two-file profile README.                                                                                                                                                                                  |
-| `deathpie-discord`      | C2.1 no hook, guard or automerge workflow. C3.2 no `dependabot.yml`. C1.5 Projects on. C2.5 `save/opentofu-pilot-handoff` and three merged `chore/*` branches remain. C7.5 and C7.7 no `justfile`, `mise.toml`, `.editorconfig` or `.gitattributes`.                                                                                                                                                                                                                                                                                                                        | Add `lefthook.yml` loading the `hooks-v5` remotes, the two workflows, `dependabot.yml` for `github-actions`, the toolchain skeleton and `AGENTS.md` updates for the new recipes. Delete the `save/` and merged branches after confirming the handoff document exists. No CI: data-only.                                                                      |
 | `nsfw-model-testing`    | C2.1 no hook, guard or automerge workflow. C3.2 no `dependabot.yml`. C5.1 no required check in a repository that ships a script. C8.1 no `AGENTS.md`. C7.5 and C7.7 no `justfile`, `mise.toml`, `.editorconfig` or `.gitattributes`. C1.5 Projects on. C2.5 stale `save/research-notes-prereinstall-20261029` branch.                                                                                                                                                                                                                                                       | Same protection and dependency files, plus `justfile` with `check` (`fmt-check`, `actionlint`, `zizmor`, PSScriptAnalyzer) and a `checks.yml`; `AGENTS.md` covering the model tree and the adult-content constraints. Delete the `save/` branch after the notes land in `docs/`.                                                                             |
 | `removable-media-tools` | C2.1 no hook, guard or automerge workflow. C3.2 no `dependabot.yml`. C5.1 no required check. C8.1 no `AGENTS.md`, and the destructive-script rule has nowhere to live. Owner rule 5: `format-photos.sh` plans and asks for `FORMAT`, but `--yes` bypasses the word and there is no dry-run default. C7.7 no `.editorconfig` or `.gitattributes`. C1.5 Projects on.                                                                                                                                                                                                          | Add protection, dependency and toolchain files with `check` = `fmt-check` plus `shellcheck`. Make `--dry-run` the default when `--yes` is absent, keep `FORMAT` as the interactive word, and state both in a new `AGENTS.md` with the `targets.conf` privacy rule.                                                                                           |
 | `wow-forever-settings`  | C2.1 no hook, guard or automerge workflow. C3.2 no `dependabot.yml`. C5.1 no required check. C8.1 no `AGENTS.md`; the constraints live in README prose. C7.4 four Python helpers (`export_portable_settings.py`, `make_snapshot_linux.py`, `restore_snapshot_linux.py`, `compare_savedvariables.py`). Owner rule 5: restore and apply need a dry-run default and a confirmation word; `restore_snapshot_linux.py` has `--dry-run` only as an option. C7.7 `.gitattributes` has byte rules but no `* text=auto eol=lf`. C2.5 `docs/research-keyboard-party-invites` remains. | Add protection, dependency and toolchain files; `check` = `fmt-check`, `actionlint`, `zizmor`, `py_compile` until the migration. Port the helpers to Bun TypeScript one at a time, recording an exception for any that cannot move. Add the global `text=auto` line above the `/WTF/**` byte rules, and `AGENTS.md` with the dry-run and confirmation rules. |
