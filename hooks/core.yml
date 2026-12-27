@@ -79,7 +79,11 @@ pre-push:
       fail_text: "Push refused. main changes only through a pull request (C2.1), or the pushed range failed the secret scan."
 
     - name: core-fast-check
-      run: mise exec -- just pre-push-check
+      # Git sets GIT_DIR for hooks in a linked worktree. Tests that run `git init` or
+      # `git config` would then write to the real repository, so clear Git's variables.
+      run: |
+        unset $(git rev-parse --local-env-vars)
+        mise exec -- just pre-push-check
       fail_text: "Fast pre-push checks failed; run `just check` for the full set."
 
 post-checkout:
