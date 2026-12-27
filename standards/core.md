@@ -95,7 +95,7 @@ without a reason or a date is drift.
 - C5.6 Linux only. Every machine the owners develop on is Linux, so every
   job runs on `ubuntu-*` runners and nothing is built, tested or supported
   for Windows or macOS. Code that must run on a Windows target machine
-  (for example `parents-windows-pc`) is linted and parsed on Linux, never on
+  (for example a `-windows-pc` repository) is linted and parsed on Linux, never on
   a Windows runner. A fork keeps upstream's Windows or macOS code, but its
   own CI runs on Linux only. "Linux runner" means a GitHub-hosted `ubuntu-*`
   runner or a self-hosted Linux runner (C5.8).
