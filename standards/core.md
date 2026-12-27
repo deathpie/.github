@@ -186,7 +186,6 @@ without a reason or a date is drift.
   | `commit-msg file` | commit-msg | warns when the subject is not a Conventional Commit; never fails |
   | `hook-pre-push` | pre-push | reads the pushed ref lines from stdin, refuses `refs/heads/main`, scans the exact pushed range with gitleaks plus the owner's scans |
   | `pre-push-check` | pre-push | fast subset: type check and the tests the diff can reach |
-  | `deps-refresh` | post-checkout, post-merge | `bun install` when `bun.lock` changed, `mise install` when `mise.toml` changed |
 
   Budgets: pre-commit under 3 seconds and pre-push under 30 seconds on a
   typical change.

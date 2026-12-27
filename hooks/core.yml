@@ -85,13 +85,3 @@ pre-push:
         unset $(git rev-parse --local-env-vars)
         mise exec -- just pre-push-check
       fail_text: "Fast pre-push checks failed; run `just check` for the full set."
-
-post-checkout:
-  jobs:
-    - name: core-deps-refresh
-      run: mise exec -- just deps-refresh
-
-post-merge:
-  jobs:
-    - name: core-deps-refresh
-      run: mise exec -- just deps-refresh
