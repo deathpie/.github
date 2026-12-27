@@ -481,7 +481,7 @@ function audit(owner: Owner, listed: any, timing: boolean): Report {
   // upstream's platform code (C5.6), so language leftovers are audited only in
   // non-fork repositories; a fork's own workflows are checked above.
   const languageRules = owner === "sakuragaoka-homelab" ? ["C7.4", "H6"] : ["C7.4"];
-  const windowsTarget = name === "parents-windows-pc";
+  const windowsTarget = name.endsWith("-windows-pc");
   const powershell = [...paths].filter((path) => /\.(ps1|psm1|cmd|bat)$/i.test(path));
   if (powershell.length > 0 && !windowsTarget && !fork) {
     gaps.push({ rules: languageRules, message: `${powershell.length} PowerShell/cmd files` });
