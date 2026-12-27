@@ -8,7 +8,7 @@ that applies to the account.
 - `README.md`, `CONTRIBUTING.md`, `SUPPORT.md`: the community defaults GitHub copies into any
   repository of this account that has no local equivalent.
 - `.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/`: the default forms.
-- `standards/core.md`: the shared core standard. Byte-identical in five owner repositories.
+- `standards/core.md`: the shared core standard. Byte-identical in four owner repositories.
 - `standards/owner.md`: the rules for this account on top of the core.
 - `scripts/core-drift.ts`: compares the three personal copies of `core.md`.
 - `scripts/agent-files.ts`: validates the skill files and their `.claude` symlinks.
@@ -30,7 +30,7 @@ that applies to the account.
 
 ## Invariants
 
-- `standards/core.md` stays byte-identical across all five owner `.github` repositories. Never
+- `standards/core.md` stays byte-identical across all four owner `.github` repositories. Never
   edit it in one repository alone: change it in one pull request per owner with the same content,
   and run `just core-drift`, which checks the three personal copies. An owner standard may tighten a core rule, and may
   loosen only the rules marked **(profile)**.
