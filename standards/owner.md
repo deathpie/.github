@@ -17,7 +17,7 @@ its contents moved to `awepeeps/discord-servers`, so the rules below no longer c
 | `.github`               | public     | account defaults and this standard | The only repository with secret scanning and push protection on.               |
 | `nsfw-model-testing`    | private    | code                               | Bun/TypeScript installer and tests, and ComfyUI graph JSON.                    |
 | `removable-media-tools` | private    | code                               | 51 KB Bash formatter. Real card identities stay in the ignored `targets.conf`. |
-| `wow-forever-settings`  | private    | code and data                      | Python, PowerShell and CMD helpers, Lua settings, snapshot releases.           |
+| `wow-forever-settings`  | private    | code and data                      | TypeScript/Bun scripts and tests, Lua settings, snapshot releases.             |
 
 ## Plan and protection
 
@@ -84,13 +84,13 @@ major periods do not apply to actions.
 The check name is the workflow job name, so every repository that has CI calls it `check` and
 runs `just check` behind it. Required on pull requests.
 
-| repo                    | required check | recipes                                                                                              |
-| ----------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `removable-media-tools` | `check`        | `fmt-check`, `lint` (shellcheck, `actionlint`, `zizmor`), `test`, `agent-files`                      |
-| `nsfw-model-testing`    | `check`        | `fmt-check`, `lint`, `typecheck`, `test`, `agent-files`                                              |
-| `wow-forever-settings`  | `check`        | `fmt-check`, `actionlint`, `zizmor`; while the Python helpers remain, `python -m py_compile` on them |
-| `.github`               | `check`        | `fmt-check`, `lint`, `agent-files`, `test`                                                           |
-| `deathpie`              | none           | Text-only profile repository                                                                         |
+| repo                    | required check | recipes                                                                         |
+| ----------------------- | -------------- | ------------------------------------------------------------------------------- |
+| `removable-media-tools` | `check`        | `fmt-check`, `lint` (shellcheck, `actionlint`, `zizmor`), `test`, `agent-files` |
+| `nsfw-model-testing`    | `check`        | `fmt-check`, `lint`, `typecheck`, `test`, `agent-files`                         |
+| `wow-forever-settings`  | `check`        | `just check`; CI also runs `bun audit`, workflow and shell checks               |
+| `.github`               | `check`        | `fmt-check`, `lint`, `agent-files`, `test`                                      |
+| `deathpie`              | none           | Profile repository                                                              |
 
 C7.5 asks for `install`, `fmt`, `fmt-check`, `lint`, `typecheck`, `test`, `check`, `hooks` and
 `agent-files` in every repository. `.github` has no `install`, `typecheck` or `hooks` recipe; `docs/exceptions.md` records that as a C7.5 exception. In a repository with scripts, `hooks` runs `lefthook install` and
@@ -161,9 +161,8 @@ git-ignored, and agents never skip hooks: no `LEFTHOOK=0`, no `--no-verify` (C7.
 6. **`save/` branches.** A `save/` branch is a parked handoff, not a change to merge. Close its
    pull request unmerged and delete the branch once its content is captured in a document, a
    `docs/` record or a release; before deleting, confirm the capture exists.
-7. **Existing scripts.** PowerShell stays where the target is Windows-only: WoW settings work on Windows in `wow-forever-settings`. Python
-   helpers in `wow-forever-settings` move to TypeScript/Bun under C7.4 or get an exception row
-   with a reason and a revisit date in `docs/exceptions.md`. Shell stays a thin launcher.
+7. **Existing scripts.** The scripts are TypeScript/Bun; no PowerShell or Python helpers remain (2026-12-27).
+   Shell stays a thin launcher.
 8. **No license on private repositories.** C1.6: public owner-written code is MIT, private
    repositories carry none. `removable-media-tools` becomes MIT only if it is ever made public.
 9. **GitHub settings are owner changes.** No workflow, agent or script changes repository
