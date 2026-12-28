@@ -13,9 +13,9 @@ its contents moved to `awepeeps/discord-servers`, so the rules below no longer c
 
 | repo                    | visibility | kind                               | notes                                                                          |
 | ----------------------- | ---------- | ---------------------------------- | ------------------------------------------------------------------------------ |
-| `deathpie`              | public     | profile README and icon            | Two files: `README.md`, `favicon.svg`. No code, no CI.                         |
+| `deathpie`              | public     | profile README and icon            | Profile text and icon, plus the repository skeleton and hook scripts. No CI.   |
 | `.github`               | public     | account defaults and this standard | The only repository with secret scanning and push protection on.               |
-| `nsfw-model-testing`    | private    | code                               | Windows PowerShell setup script and ComfyUI graph JSON.                        |
+| `nsfw-model-testing`    | private    | code                               | Bun/TypeScript installer and tests, and ComfyUI graph JSON.                    |
 | `removable-media-tools` | private    | code                               | 51 KB Bash formatter. Real card identities stay in the ignored `targets.conf`. |
 | `wow-forever-settings`  | private    | code and data                      | Python, PowerShell and CMD helpers, Lua settings, snapshot releases.           |
 
@@ -86,8 +86,8 @@ runs `just check` behind it. Required on pull requests.
 
 | repo                    | required check | recipes                                                                                              |
 | ----------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| `removable-media-tools` | `check`        | `fmt-check` (`bun fmt --check`), `shellcheck format-photos.sh`                                       |
-| `nsfw-model-testing`    | `check`        | `fmt-check`, `actionlint`, `zizmor`, PSScriptAnalyzer on `scripts/*.ps1`                             |
+| `removable-media-tools` | `check`        | `fmt-check`, `lint` (shellcheck, `actionlint`, `zizmor`), `test`, `agent-files`                      |
+| `nsfw-model-testing`    | `check`        | `fmt-check`, `lint`, `typecheck`, `test`, `agent-files`                                              |
 | `wow-forever-settings`  | `check`        | `fmt-check`, `actionlint`, `zizmor`; while the Python helpers remain, `python -m py_compile` on them |
 | `.github`               | `check`        | `fmt-check`, `lint`, `agent-files`, `test`                                                           |
 | `deathpie`              | none           | Text-only profile repository                                                                         |
@@ -161,8 +161,7 @@ git-ignored, and agents never skip hooks: no `LEFTHOOK=0`, no `--no-verify` (C7.
 6. **`save/` branches.** A `save/` branch is a parked handoff, not a change to merge. Close its
    pull request unmerged and delete the branch once its content is captured in a document, a
    `docs/` record or a release; before deleting, confirm the capture exists.
-7. **Existing scripts.** PowerShell stays where the target is Windows-only: ComfyUI setup in
-   `nsfw-model-testing` and WoW settings work on Windows in `wow-forever-settings`. Python
+7. **Existing scripts.** PowerShell stays where the target is Windows-only: WoW settings work on Windows in `wow-forever-settings`. Python
    helpers in `wow-forever-settings` move to TypeScript/Bun under C7.4 or get an exception row
    with a reason and a revisit date in `docs/exceptions.md`. Shell stays a thin launcher.
 8. **No license on private repositories.** C1.6: public owner-written code is MIT, private
