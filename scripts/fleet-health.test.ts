@@ -61,9 +61,9 @@ for (const error of [
 }
 
 test("questions that failed are listed in a fixed order", async () => {
-  // The first of the two asked answers last.
+  // The issue questions fail first, but sort after code-scanning.
   const { out } = await run(
-    `[[ "$2" == *page=100 ]] && sleep 0.3; echo 'gh: Bad gateway (HTTP 502)' >&2; exit 1`,
+    `echo 'gh: Bad gateway (HTTP 502)' >&2; exit 1`,
     "*/issues*|*/code-scanning/*",
   );
   const lines = out.trim().split("\n");
