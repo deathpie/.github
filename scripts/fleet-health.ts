@@ -16,37 +16,70 @@ const alertLabels = ["checks-failing", "direct-push"];
 const daysAgo = (days: number) =>
   new Date(Date.now() - days * 86_400_000).toISOString();
 
-const unread: string[] = [];
+const unread = new Set<string>();
+
+// GitHub limits how many calls one account may have open, so only this many run
+// at once; the rest wait their turn.
+const MAX_CALLS = 8;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function gh(...args: string[]) {
+  if (running >= MAX_CALLS) {
+    await new Promise<void>((resolve) => waiting.push(resolve));
+  } else {
+    running++;
+  }
+  try {
+    const p = Bun.spawn(["gh", "api", ...args], {
+      cwd: tmpdir(),
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(p.stdout).text(),
+      new Response(p.stderr).text(),
+      p.exited,
+    ]);
+    return { ok: code === 0, stdout, stderr };
+  } finally {
+    // Hand the place to the next call, or give it up.
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+}
 
 // `optional` is for features a private repository on GitHub Free does not have.
-function api(path: string, optional = false): any {
-  const p = Bun.spawnSync(["gh", "api", path], {
-    cwd: tmpdir(),
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  if (p.exitCode === 0) return JSON.parse(p.stdout.toString());
-  if (!optional) unread.push(path);
+// GitHub answers those with 403 or 404; a rate limit or an outage is still unread.
+async function api(path: string, optional = false): Promise<any> {
+  const { ok, stdout, stderr } = await gh(path);
+  if (ok) return JSON.parse(stdout);
+  const absent = /HTTP 40[34]\b/.test(stderr) && !/rate limit/i.test(stderr);
+  if (!optional || !absent) unread.add(path);
   return null;
 }
 
-function raw(repo: string, path: string, ref: string): string | null {
-  const p = Bun.spawnSync(
-    [
-      "gh",
-      "api",
-      "-H",
-      "Accept: application/vnd.github.raw",
-      `repos/${repo}/contents/${path}?ref=${ref}`,
-    ],
-    { cwd: tmpdir(), stdout: "pipe", stderr: "pipe" },
+async function raw(
+  repo: string,
+  path: string,
+  ref: string,
+): Promise<string | null> {
+  const { ok, stdout } = await gh(
+    "-H",
+    "Accept: application/vnd.github.raw",
+    `repos/${repo}/contents/${path}?ref=${ref}`,
   );
-  return p.exitCode === 0 ? p.stdout.toString() : null;
+  return ok ? stdout : null;
 }
 
 // The exception table is `| Rule | Reason | Revisit |`.
-function hasException(repo: string, ref: string, rule: string): boolean {
-  const body = raw(repo, "docs/exceptions.md", ref);
+async function hasException(
+  repo: string,
+  ref: string,
+  rule: string,
+): Promise<boolean> {
+  const body = await raw(repo, "docs/exceptions.md", ref);
   if (body === null) return false;
   for (const line of body.split("\n")) {
     if (!line.trimStart().startsWith("|")) continue;
@@ -64,19 +97,19 @@ function hasException(repo: string, ref: string, rule: string): boolean {
   return false;
 }
 
-function alertsOff(repo: string): boolean {
-  const p = Bun.spawnSync(["gh", "api", `repos/${repo}/vulnerability-alerts`], {
-    cwd: tmpdir(),
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  return p.exitCode !== 0 && /HTTP 404\b/.test(p.stderr.toString());
+async function alertsOff(repo: string): Promise<boolean> {
+  const { ok, stderr } = await gh(`repos/${repo}/vulnerability-alerts`);
+  return !ok && /HTTP 404\b/.test(stderr);
 }
 
 // Private repositories on Free have no required-check ruleset. A lead must wait
 // for the pull request's Checks run; this catches merges that did not.
-function mergedWithoutGreenChecks(full: string, week: string): string[] {
-  const workflows = api(`repos/${full}/actions/workflows`)?.workflows ?? [];
+async function mergedWithoutGreenChecks(
+  full: string,
+  week: string,
+): Promise<string[]> {
+  const workflows =
+    (await api(`repos/${full}/actions/workflows`))?.workflows ?? [];
   const hasChecksWorkflow = workflows.some(
     (workflow: any) =>
       workflow.path?.endsWith("/checks.yml") ||
@@ -84,16 +117,18 @@ function mergedWithoutGreenChecks(full: string, week: string): string[] {
   );
   if (!hasChecksWorkflow) return [];
   const since = week > MERGED_CHECK_SINCE ? week : MERGED_CHECK_SINCE;
-  const found: string[] = [];
   const pulls =
-    api(
+    (await api(
       `repos/${full}/pulls?state=closed&sort=updated&direction=desc&per_page=100`,
-    ) ?? [];
-  for (const pull of pulls) {
-    if (!pull.merged_at || pull.merged_at < since) continue;
+    )) ?? [];
+  const checkPull = async (pull: any): Promise<string[]> => {
+    if (!pull.merged_at || pull.merged_at < since) return [];
     const workflowRuns =
-      api(`repos/${full}/actions/runs?head_sha=${pull.head.sha}&per_page=100`)
-        ?.workflow_runs ?? [];
+      (
+        await api(
+          `repos/${full}/actions/runs?head_sha=${pull.head.sha}&per_page=100`,
+        )
+      )?.workflow_runs ?? [];
     const checksRuns = workflowRuns.filter(
       (run: any) =>
         run.event === "pull_request" &&
@@ -105,7 +140,7 @@ function mergedWithoutGreenChecks(full: string, week: string): string[] {
         run.updated_at !== null &&
         Date.parse(run.updated_at) <= Date.parse(pull.merged_at),
     );
-    if (greenBefore) continue;
+    if (greenBefore) return [];
     const passedAfter = checksRuns.find(
       (run: any) =>
         run.conclusion === "success" &&
@@ -121,22 +156,21 @@ function mergedWithoutGreenChecks(full: string, week: string): string[] {
       : !latest
         ? "no Checks run on the head commit"
         : `Checks ${latest.conclusion ?? `were ${latest.status}`} when merged`;
-    found.push(
+    return [
       `merged without successful Checks: ${pull.title} ${pull.html_url} (${why})`,
-    );
-  }
-  return found;
+    ];
+  };
+  return (await Promise.all(pulls.map(checkPull))).flat();
 }
 
-function check(repo: any): string[] {
+async function check(repo: any): Promise<string[]> {
   const full = repo.full_name;
   const found: string[] = [];
   const week = daysAgo(STUCK_DAYS);
 
   for (const label of alertLabels) {
-    for (const issue of api(
-      `repos/${full}/issues?state=open&labels=${label}`,
-    ) ?? []) {
+    const issues = await api(`repos/${full}/issues?state=open&labels=${label}`);
+    for (const issue of issues ?? []) {
       found.push(`issue: ${issue.title} ${issue.html_url}`);
     }
   }
@@ -144,7 +178,7 @@ function check(repo: any): string[] {
   // The newest finished run of each workflow file on the default branch.
   const branch = encodeURIComponent(repo.default_branch);
   const runs =
-    api(`repos/${full}/actions/runs?branch=${branch}&per_page=100`)
+    (await api(`repos/${full}/actions/runs?branch=${branch}&per_page=100`))
       ?.workflow_runs ?? [];
   const seen = new Set<string>();
   for (const run of runs) {
@@ -165,8 +199,10 @@ function check(repo: any): string[] {
 
   // GitHub refused to start these, so no job or pull request shows the reason.
   const refused =
-    api(
-      `repos/${full}/actions/runs?status=startup_failure&created=>=${week}&per_page=100`,
+    (
+      await api(
+        `repos/${full}/actions/runs?status=startup_failure&created=>=${week}&per_page=100`,
+      )
     )?.workflow_runs ?? [];
   for (const path of new Set<string>(refused.map((run: any) => run.path))) {
     const last = refused.find((run: any) => run.path === path);
@@ -174,10 +210,11 @@ function check(repo: any): string[] {
   }
 
   if (repo.private) {
-    found.push(...mergedWithoutGreenChecks(full, week));
+    found.push(...(await mergedWithoutGreenChecks(full, week)));
   }
 
-  for (const pull of api(`repos/${full}/pulls?state=open&per_page=100`) ?? []) {
+  const open = await api(`repos/${full}/pulls?state=open&per_page=100`);
+  for (const pull of open ?? []) {
     if (pull.user.login === "dependabot[bot]" && pull.created_at < week) {
       found.push(
         `update open over ${STUCK_DAYS} days: ${pull.title} ${pull.html_url}`,
@@ -186,11 +223,12 @@ function check(repo: any): string[] {
   }
 
   const alertsPath = `repos/${full}/dependabot/alerts?state=open&per_page=100`;
-  const packages = api(alertsPath, true);
+  const packages = await api(alertsPath, true);
   if (packages === null) {
     const known =
-      hasException(full, repo.default_branch, "C3.1") && alertsOff(full);
-    if (!known) unread.push(alertsPath);
+      (await hasException(full, repo.default_branch, "C3.1")) &&
+      (await alertsOff(full));
+    if (!known) unread.add(alertsPath);
   } else if (packages.length > 0) {
     found.push(
       `${packages.length} package alert(s) ${repo.html_url}/security/dependabot`,
@@ -201,7 +239,10 @@ function check(repo: any): string[] {
     ["secret-scanning", "secret"],
   ]) {
     const alerts =
-      api(`repos/${full}/${kind}/alerts?state=open&per_page=100`, true) ?? [];
+      (await api(
+        `repos/${full}/${kind}/alerts?state=open&per_page=100`,
+        true,
+      )) ?? [];
     if (alerts.length > 0) {
       found.push(
         `${alerts.length} ${name} alert(s) ${repo.html_url}/security/${kind}`,
@@ -217,20 +258,23 @@ for (const owner of owners) {
     owner === "deathpie"
       ? "user/repos?affiliation=owner"
       : `orgs/${owner}/repos?type=all`;
-  const repos = api(`${path}&per_page=100`);
+  const repos = await api(`${path}&per_page=100`);
   if (repos === null) continue;
-  for (const repo of repos) {
-    if (repo.archived || repo.owner.login !== owner) continue;
-    const found = check(repo);
+  const mine = repos.filter(
+    (repo: any) => !repo.archived && repo.owner.login === owner,
+  );
+  const results = await Promise.all(mine.map(check));
+  for (const [i, repo] of mine.entries()) {
+    const found = results[i];
     total += found.length;
     if (found.length > 0)
       console.log(
-        `${repo.full_name}\n${found.map((f) => `  ${f}`).join("\n")}`,
+        `${repo.full_name}\n${found.map((f: string) => `  ${f}`).join("\n")}`,
       );
   }
 }
 
 // A read that failed is not a clean result.
 for (const path of unread) console.log(`could not read ${path}`);
-if (total === 0 && unread.length === 0) console.log("Nothing needs attention.");
-process.exit(total > 0 || unread.length > 0 ? 1 : 0);
+if (total === 0 && unread.size === 0) console.log("Nothing needs attention.");
+process.exit(total > 0 || unread.size > 0 ? 1 : 0);

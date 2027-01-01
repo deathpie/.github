@@ -1,0 +1,61 @@
+import { afterAll, expect, test } from "bun:test";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+const dir = mkdtempSync(join(tmpdir(), "fleet-health-"));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+// A stand-in for `gh`: one public repository, with the given answer to the
+// code-scanning question. Everything else is empty.
+async function run(codeScanning: string) {
+  const repo = JSON.stringify([
+    {
+      full_name: "deathpie/one",
+      html_url: "https://example.invalid/one",
+      owner: { login: "deathpie" },
+      default_branch: "main",
+      archived: false,
+      private: false,
+    },
+  ]);
+  writeFileSync(
+    join(dir, "gh"),
+    `#!/usr/bin/env bash
+case "$2" in
+  user/repos*) echo '${repo}' ;;
+  */code-scanning/*) ${codeScanning} ;;
+  */actions/runs*) echo '{"workflow_runs":[]}' ;;
+  *) echo '[]' ;;
+esac
+`,
+  );
+  chmodSync(join(dir, "gh"), 0o755);
+  const p = Bun.spawn(
+    [process.execPath, join(import.meta.dir, "fleet-health.ts")],
+    {
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}` },
+      stdout: "pipe",
+    },
+  );
+  return { out: await new Response(p.stdout).text(), code: await p.exited };
+}
+
+test("a feature the repository does not have is not a problem", async () => {
+  const { out, code } = await run(
+    `echo 'gh: Code scanning is not enabled (HTTP 403)' >&2; exit 1`,
+  );
+  expect(out).toBe("Nothing needs attention.\n");
+  expect(code).toBe(0);
+});
+
+for (const error of [
+  "gh: You have exceeded a secondary rate limit (HTTP 403)",
+  "gh: Bad gateway (HTTP 502)",
+]) {
+  test(`a refused question is reported: ${error}`, async () => {
+    const { out, code } = await run(`echo '${error}' >&2; exit 1`);
+    expect(out).toContain("could not read repos/deathpie/one/code-scanning/");
+    expect(code).toBe(1);
+  });
+}
