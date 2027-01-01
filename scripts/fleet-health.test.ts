@@ -7,8 +7,8 @@ const dir = mkdtempSync(join(tmpdir(), "fleet-health-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 // A stand-in for `gh`: one public repository, with the given answer to the
-// code-scanning question. Everything else is empty.
-async function run(codeScanning: string) {
+// questions that match `asked`. Everything else is empty.
+async function run(answer: string, asked = "*/code-scanning/*") {
   const repo = JSON.stringify([
     {
       full_name: "deathpie/one",
@@ -24,7 +24,7 @@ async function run(codeScanning: string) {
     `#!/usr/bin/env bash
 case "$2" in
   user/repos*) echo '${repo}' ;;
-  */code-scanning/*) ${codeScanning} ;;
+  ${asked}) ${answer} ;;
   */actions/runs*) echo '{"workflow_runs":[]}' ;;
   *) echo '[]' ;;
 esac
@@ -59,3 +59,14 @@ for (const error of [
     expect(code).toBe(1);
   });
 }
+
+test("questions that failed are listed in a fixed order", async () => {
+  // The first of the two asked answers last.
+  const { out } = await run(
+    `[[ "$2" == *page=100 ]] && sleep 0.3; echo 'gh: Bad gateway (HTTP 502)' >&2; exit 1`,
+    "*/issues*|*/code-scanning/*",
+  );
+  const lines = out.trim().split("\n");
+  expect(lines).toHaveLength(3);
+  expect(lines).toEqual([...lines].sort());
+});

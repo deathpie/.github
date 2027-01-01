@@ -275,6 +275,6 @@ for (const owner of owners) {
 }
 
 // A read that failed is not a clean result.
-for (const path of unread) console.log(`could not read ${path}`);
+for (const path of [...unread].sort()) console.log(`could not read ${path}`);
 if (total === 0 && unread.size === 0) console.log("Nothing needs attention.");
 process.exit(total > 0 || unread.size > 0 ? 1 : 0);
